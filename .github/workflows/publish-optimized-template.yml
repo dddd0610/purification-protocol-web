@@ -1,0 +1,39 @@
+name: Publish optimized template asset
+
+on:
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  publish-template:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Download successful build artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: godot-4.7.2-lightweight-web-template
+          path: artifact
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: 47604518579
+
+      - name: Select final template archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          template="$(find artifact -type f -name '*.zip' | sort | head -n 1)"
+          test -n "$template"
+          cp "$template" lightweight-web-template.zip
+          ls -lh lightweight-web-template.zip
+
+      - name: Publish release asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: >-
+          gh release create lightweight-web-template-v1
+          lightweight-web-template.zip
+          --repo "${{ github.repository }}"
+          --title "Lightweight Godot 4.7.2 Web template"
+          --notes "2D-only non-threaded release template used for the mobile web test build."
